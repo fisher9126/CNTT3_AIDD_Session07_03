@@ -1,0 +1,8 @@
+# Plan: Giới hạn thời lượng
+
+| Task | File sẽ sửa | Kết quả mong đợi | Cách kiểm |
+|---|---|---|---|
+| 1. Cập nhật hàm kiểm tra thời lượng theo phòng | `server/duration.js` | `checkDuration(startTime, endTime, roomName)` dùng tối thiểu 15 phút; tối đa 240 phút (4 giờ) nếu là `Phòng Mai`, 120 phút (2 giờ) với các phòng còn lại; trả về thông báo lỗi tiếng Việt nêu rõ giới hạn đúng phòng. | Gọi hàm với `Phòng Mai` (14, 15, 240, 241 phút) và `Phòng Sen` (14, 15, 120, 121 phút), kiểm tra đúng `null` hoặc chuỗi lỗi. |
+| 2. Kiểm tra thời lượng theo phòng khi đặt mới (`POST /api/bookings`) | `server/index.js` | Truy vấn tên phòng từ bảng `rooms` theo `roomId` và truyền vào `checkDuration`; từ chối HTTP `400` nếu không đạt. | Đặt mới `Phòng Mai` 4 giờ -> `201`, 4 giờ 1 phút -> `400`; `Phòng Sen` 2 giờ -> `201`, 2 giờ 1 phút -> `400`. |
+| 3. Sửa chỗ không đạt ở spec cũ: kiểm tra thời lượng theo phòng khi đổi giờ (`PATCH /api/bookings/:id/reschedule`) | `server/index.js` | Truy vấn tên phòng theo `existing.room_id` và gọi `checkDuration(startTime, endTime, room.name)` trước khi kiểm tra trùng giờ và lưu; nếu lỗi trả HTTP `400` và giữ nguyên lịch cũ. | Đổi giờ `Phòng Sen` thành 2 giờ 1 phút -> `400`, lịch cũ giữ nguyên; đổi giờ `Phòng Mai` thành 4 giờ -> `200`, 4 giờ 1 phút -> `400`. |
+| 4. Kiểm tra giao diện web và dữ liệu DB theo spec mới | Không sửa thêm (chạy `npm run build`, web `http://localhost:5190/`, `npm run show:bookings`) | Đặt mới `Phòng Mai` 4 giờ thành công; đổi giờ `Phòng Sen` 2 giờ 1 phút bị từ chối và hiện thông báo lỗi, lịch cũ còn nguyên. | Bấm thử trực tiếp 2 ca trong bảng yêu cầu trên web và đối chiếu bằng `npm run show:bookings`. |
